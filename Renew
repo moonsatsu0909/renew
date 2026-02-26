@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>クラス反射神経ランキング</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    text-align:center;
+    background:#f0f0f0;
+    padding:20px;
+}
+.container{
+    background:white;
+    width:350px;
+    margin:20px auto;
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+}
+#screen{
+    height:150px;
+    border-radius:15px;
+    margin:15px 0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    color:white;
+    background:gray;
+}
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:10px;
+    background:#6c5ce7;
+    color:white;
+    cursor:pointer;
+    margin:5px;
+}
+table{
+    width:100%;
+}
+</style>
+</head>
+<body>
+
+<h1>クラス反射神経テスト</h1>
+
+<div class="container">
+<input type="text" id="nameInput" placeholder="名前を入力">
+<br><br>
+<button onclick="startGame()">スタート</button>
+
+<div id="screen">スタートを押してね</div>
+
+<button onclick="react()">押す！</button>
+<p id="result"></p>
+</div>
+
+<div class="container">
+<h2>🏆 ランキング（速い順）</h2>
+<table id="rankingTable">
+<tr><th>順位</th><th>名前</th><th>秒</th></tr>
+</table>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA_uC8e8Z-wPd4GuyAFBeflT72NbgE0zVk",
+  authDomain: "renew-a1c40.firebaseapp.com",
+  databaseURL: "https://renew-a1c40-default-rtdb.firebaseio.com",
+  projectId: "renew-a1c40",
+  storageBucket: "renew-a1c40.firebasestorage.app",
+  messagingSenderId: "85600347711",
+  appId: "1:85600347711:web:76cf8fd8dee57c478afa8a"
+};
+
+const app = initializeApp(firebaseConfig);
+const database = getDatabase(app);
+
+let startTime;
+let waiting=false;
+let ready=false;
+let currentName="";
+
+window.startGame=function(){
+    currentName=document.getElementById("nameInput").value;
+    if(!currentName){alert("名前入力！");return;}
+
+    const screen=document.getElementById("screen");
+    screen.style.background="red";
+    screen.innerText="wait";
+    ready=false;
+    waiting=true;
+
+    const delay=Math.random()*3000+2000;
+
+    setTimeout(()=>{
+        screen.style.background="green";
+        screen.innerText="tap!";
+        startTime=Date.now();
+        ready=true;
+    },delay);
+}
+
+window.react=function(){
+    const screen=document.getElementById("screen");
+
+    if(waiting && !ready){
+        screen.style.background="blue";
+        screen.innerText="フライング！";
+        document.getElementById("result").innerText="失格！";
+        waiting=false;
+        return;
+    }
+
+    if(ready){
+        const reaction=(Date.now()-startTime)/1000;
+        document.getElementById("result").innerText=
+            "反応時間："+reaction.toFixed(3)+" 秒";
+        saveScore(reaction);
+        waiting=false;
+        ready=false;
+        screen.style.background="gray";
+        screen.innerText="他の人の結果を待っててね";
+    }
+}
+
+function saveScore(time){
+    push(ref(database,"ranking"),{
+        name:currentName,
+        time:time
+    });
+}
+
+onValue(ref(database,"ranking"),(snapshot)=>{
+    const data=snapshot.val();
+    const table=document.getElementById("rankingTable");
+    table.innerHTML="<tr><th>順位</th><th>名前</th><th>秒</th></tr>";
+    if(!data)return;
+    const arr=Object.values(data);
+    arr.sort((a,b)=>a.time-b.time);
+    arr.forEach((player,index)=>{
+        table.innerHTML+=
+        `<tr><td>${index+1}</td><td>${player.name}</td><td>${player.time.toFixed(3)}</td></tr>`;
+    });
+});
+
+</script>
+
+</body>
+</html>
